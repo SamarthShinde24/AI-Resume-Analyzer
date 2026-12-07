@@ -283,7 +283,9 @@ router.post("/scrape-job", async (req, res) => {
     const isClientError =
       err.message.includes("Invalid URL") ||
       err.message.includes("Could not extract") ||
-      err.message.includes("HTTP and HTTPS");
+      err.message.includes("HTTP and HTTPS") ||
+      err.message.includes("Blocked restricted") ||
+      err.message.includes("embedded credentials");
     return res.status(isClientError ? 422 : 500).json({
       error: err.message || "Failed to scrape job description from the provided URL.",
     });

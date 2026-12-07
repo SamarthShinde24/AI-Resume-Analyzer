@@ -266,4 +266,24 @@ describe("Production Security Hardening & RBAC Integration Tests", () => {
       });
     });
   });
+
+  describe("SSRF Protection on Job Scraper (/api/scrape-job)", () => {
+    it("blocks requests targeting localhost or loopback addresses", async () => {
+      const res = await request(app)
+        .post("/api/scrape-job")
+        .send({ url: "http://127.0.0.1:4000/health" });
+
+      expect(res.status).toBe(422);
+      expect(res.body.error).toMatch(/Blocked restricted/i);
+    });
+
+    it("blocks requests targeting cloud metadata IP 169.254.169.254", async () => {
+      const res = await request(app)
+        .post("/api/scrape-job")
+        .send({ url: "http://169.254.169.254/latest/meta-data/" });
+
+      expect(res.status).toBe(422);
+      expect(res.body.error).toMatch(/Blocked restricted/i);
+    });
+  });
 });
