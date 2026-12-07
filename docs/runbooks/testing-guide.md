@@ -1,11 +1,6 @@
----
-name: automated-testing
-description: Operational runbook for running, maintaining, and expanding the automated unit and integration test suite (Vitest + Supertest) covering document parsing, semantic vector math, ATS traps, and REST API routes.
----
+# Testing Guide: Vitest & Supertest Runbook
 
-# Automated Testing: Vitest & Supertest Runbook
-
-This skill provides testing guidelines, test suite organization, mocking recipes, and CI verification procedures for the **AI Resume & ATS Analyzer**.
+This guide outlines testing structure, mocking recipes, and CI verification procedures for the **AI Resume & ATS Analyzer**.
 
 ---
 
@@ -20,9 +15,14 @@ ai-resume-analyzer/server/
     ├── unit/
     │   ├── pdfParser.test.js           # Multi-format document parser & corrupt buffer isolation
     │   ├── semanticEngine.test.js      # N-gram tokenization & TF-IDF cosine similarity
-    │   └── atsTrapDetector.test.js     # Section headers, pronoun audits, & score deduction rules
+    │   ├── atsTrapDetector.test.js     # Section headers, pronoun audits, & score deduction rules
+    │   ├── documentGenerator.test.js   # Bullet rewrite substitution & binary DOCX export
+    │   ├── pdfGenerator.test.js        # Server-side PDFKit tailored resume & audit report generation
+    │   └── jobScraper.test.js          # URL normalization & SSRF hostname/IP validation
     └── integration/
-        └── api.test.js                 # Supertest REST API coverage (/health, /api/auth, /api/analyze, /api/docs)
+        ├── api.test.js                 # Supertest REST API coverage (/health, /api/auth, /api/analyze, /api/docs)
+        ├── pdfExport.test.js           # Binary PDF export endpoint tests
+        └── securityHardening.test.js   # Helmet headers, rate limiters, RBAC gating, and SSRF protection
 ```
 
 ---
@@ -31,7 +31,7 @@ ai-resume-analyzer/server/
 
 | Action | Command | Scope |
 | :--- | :--- | :--- |
-| **Run All Tests** | `npm test` | Executes all 26 unit and integration tests |
+| **Run All Tests** | `npm test` | Executes all 70 unit and integration tests |
 | **Watch Mode** | `npm --prefix ai-resume-analyzer/server run test -- --watch` | Re-runs affected tests on file save |
 | **Run Specific Suite** | `npx vitest run tests/unit/pdfParser.test.js` | Runs single test file |
 | **Coverage Report** | `npx vitest run --coverage` | Generates line & branch coverage metrics |
@@ -58,13 +58,18 @@ ai-resume-analyzer/server/
 - **Grammar & Tone Audit:** Detects excessive first-person pronouns (`I`, `me`, `my`, `we`) and flags `pronoun_overuse` warnings.
 - **Compliant Baseline:** Asserts that structured resumes with contact headers and quantified bullets score $\ge 90\%$ with zero critical traps.
 
-### 3.4 API Route Integration Tests (`tests/integration/api.test.js`)
+### 3.4 Document & PDF Generators (`tests/unit/documentGenerator.test.js`, `tests/unit/pdfGenerator.test.js`)
+- Verifies exact, bullet-stripped, and fuzzy 35-character prefix bullet replacements.
+- Confirms binary `.docx` ZIP archives (`PK` header) and binary `.pdf` buffers (`%PDF` header).
+
+### 3.5 Job Scraper SSRF Validation (`tests/unit/jobScraper.test.js`)
+- Verifies normalization of public job board links and rejection of non-HTTP(S) schemes, embedded credentials, loopback, RFC 1918 private networks, and cloud metadata IPs.
+
+### 3.6 API Route Integration Tests (`tests/integration/*.test.js`)
 - **`/health`:** Returns 200 with SQLite WAL database connection status.
-- **`/api/docs` & `/api/docs/spec.json`:** Validates interactive HTML API Explorer and OpenAPI 3.0 schema.
-- **`/api/auth/register` & `/api/auth/login`:** Tests bcrypt password verification, duplicate email rejections, and JWT token issuance.
-- **`/api/auth/me`:** Validates protected session retrieval with Bearer tokens and 401 unauthorized rejections.
-- **`/api/analyze` Payload Validation:** Asserts 400 when resume file or job description is omitted.
-- **`/api/rescore-live`:** Tests instant real-time live score updates and keyword delta tracking.
+- **`/api/docs` & `/api/docs/spec.json`:** Validates interactive HTML API Explorer and OpenAPI 3.0.3 schema.
+- **`/api/auth/register`, `/api/auth/login`, `/api/auth/me`, `/api/auth/role`:** Tests bcrypt password verification, JWT token issuance, and dynamic RBAC role updates.
+- **`/api/analyze`, `/api/rescore-live`, `/api/scrape-job`, `/api/export-pdf`, `/api/export-audit-pdf`:** Validates payloads, live re-scoring, SSRF defenses, and binary PDF output.
 - **`/api/user/sync-local`:** Validates atomic bulk migration of local storage analyses and Kanban applications to the cloud SQLite database.
 
 ---
@@ -111,8 +116,8 @@ expect(protectedRes.status).toBe(200);
 
 ## 5. CI Pipeline Integration
 
-Tests execute autonomously on GitHub Actions on every push and PR across Node.js versions (`20.x` and `22.x`) via `.github/workflows/ci.yml`.
+Tests execute on GitHub Actions on every push and PR across Node.js versions (`20.x` and `22.x`) via `.github/workflows/ci.yml`.
 
 Ensure that:
-1. All tests remain **deterministic** (avoid relying on live network calls to external LLM providers during automated test runs).
+1. All tests remain **deterministic** (avoid relying on live network calls to external LLM providers during test runs).
 2. Database tests use isolated IDs or in-memory / temporary test fixtures to prevent cross-test contamination.

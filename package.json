@@ -13,7 +13,7 @@
     "build": "npm run build:client",
     "test": "npm --prefix ai-resume-analyzer/server run test",
     "start": "node ai-resume-analyzer/server/index.js",
-    "run:tasks": "node scripts/scheduled-tasks.js"
+    "benchmark": "node scripts/benchmark-presets.js"
   },
   "devDependencies": {
     "concurrently": "^8.2.2"

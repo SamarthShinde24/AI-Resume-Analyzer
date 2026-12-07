@@ -1,11 +1,6 @@
----
-name: security-hardening
-description: Production security engineering runbook covering input sanitization, 5MB upload ceilings, memory exhaustion defenses, bcrypt password hashing, JWT session protection, rate limiting (express-rate-limit), HTTP security headers (helmet), and Role-Based Access Control (RBAC).
----
-
 # Security Architecture & Hardening Runbook
 
-This skill outlines the defensive security architecture, input validation rules, threat mitigations, and compliance checklists implemented across the **AI Resume & ATS Analyzer**.
+This guide outlines the defensive security architecture, input validation rules, threat mitigations, and compliance checklists implemented across the **AI Resume & ATS Analyzer**.
 
 ---
 
@@ -27,6 +22,7 @@ graph TD
 | **Credential Stuffing & Brute-Force** | IP-based sliding window rate limiter (15 attempts / 15 min) with standard `RateLimit-*` headers. | `server/middleware/rateLimiter.js` |
 | **LLM Token Exhaustion / DoS** | IP-based sliding window rate limiter (30 requests / 15 min) for AI generation endpoints. | `server/middleware/rateLimiter.js` |
 | **MIME-Sniffing & Clickjacking** | Helmet security headers (`X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, strict CSP). | `server/index.js` |
+| **SSRF on Job URL Scraper** | Hostname/IP blocklist rejecting localhost, loopback, RFC 1918, cloud metadata (`169.254.169.254`), embedded credentials, and non-HTTP(S) schemes with a 10s fetch timeout. | `server/services/jobScraper.js` |
 | **Privilege Escalation** | Role-Based Access Control (RBAC) with `job_seeker`, `recruiter`, and `admin` roles gating `/api/batch-screen`. | `server/middleware/authMiddleware.js` |
 | **Denial of Service (Large Files)** | Strict 5MB file size limit enforced at Multer storage layer. | `server/routes/analyze.js` |
 | **Memory Exhaustion (Zip Bombs)** | Payload text truncated at 30,000 characters before LLM inference. | `server/routes/analyze.js` |
@@ -219,4 +215,4 @@ When adding new routes or services:
 - [ ] Ensure any new database queries use `db.prepare()` with parameter binding.
 - [ ] Use `requireAuth` or `requireRole(...)` for role-sensitive operations.
 - [ ] Verify security headers (`CSP`, `nosniff`, `X-Frame-Options`) on newly exposed routes.
-- [ ] Add Supertest integration tests verifying 401, 403, and 429 response paths.
+- [ ] Add Supertest integration tests verifying 401, 403, 422 (SSRF), and 429 response paths.

@@ -2,7 +2,7 @@
 
 [![Continuous Integration](https://github.com/SamarthShinde24/AI-Resume-Analyzer/actions/workflows/ci.yml/badge.svg)](https://github.com/SamarthShinde24/AI-Resume-Analyzer/actions)
 ![Docker Ready](https://img.shields.io/badge/docker-containerized-2496ED.svg?logo=docker&logoColor=white)
-![Vitest Tests](https://img.shields.io/badge/tests-51%20passed-22c55e.svg?logo=vitest&logoColor=white)
+![Vitest Tests](https://img.shields.io/badge/tests-70%20passed-22c55e.svg?logo=vitest&logoColor=white)
 ![PDFKit Engine](https://img.shields.io/badge/pdf--export-pdfkit%20binary-E11D48.svg?logo=adobeacrobatreader&logoColor=white)
 ![Security Hardened](https://img.shields.io/badge/security-helmet%20%2B%20rate--limit%20%2B%20rbac-blueviolet.svg?logo=shield)
 ![SQLite WAL](https://img.shields.io/badge/database-sqlite--wal-003B57.svg?logo=sqlite&logoColor=white)
@@ -17,11 +17,11 @@ Powered by native structured JSON output across **Groq**, **Anthropic Claude**, 
 ## Key Features
 
 - **Production Engineering & DevOps (New):**
-  - **Automated Test Suite (Vitest + Supertest):** 51 automated unit and integration tests covering document text extraction (`pdf-parse`, `mammoth`, plain text), corrupt buffer fault-tolerance, TF-IDF semantic cosine calculations, ATS parseability trap detector, sliding window rate limiters, Helmet security headers, RBAC authorization, and native server-side PDFKit export.
+  - **Automated Test Suite (Vitest + Supertest):** 70 unit and integration tests covering document text extraction (`pdf-parse`, `mammoth`, plain text), corrupt buffer fault-tolerance, TF-IDF semantic cosine calculations, ATS parseability trap detector, SSRF defenses, sliding window rate limiters, Helmet security headers, RBAC authorization, and native server-side DOCX/PDF export.
   - **Docker & Docker Compose Orchestration:** Multi-stage production `Dockerfile` compiling the Vite React client into a single optimized Node.js Alpine runtime with persistent SQLite database volume mounting (`docker-compose.yml`).
   - **Cloud SQLite Database & User Authentication:** Server-side persistence using SQLite in WAL mode with prepared statements, bcrypt password hashing, and JWT session authorization for multi-device sync (`/api/auth` & `/api/user`).
   - **GitHub Actions CI/CD Pipeline (`.github/workflows/ci.yml`):** Automated matrix builds, client bundle compilation, and Vitest test execution running on every push and pull request.
-  - **Workspace Agent Skills (`.agents/skills/`):** 4 active runbooks ([`.agents/README.md`](.agents/README.md)) standardizing ATS vector tuning, automated testing, production Docker deployment, and security hardening.
+  - **Engineering Runbooks (`docs/runbooks/`):** 4 architectural guides ([`docs/runbooks/README.md`](docs/runbooks/README.md)) covering ATS vector tuning, testing procedures, Docker deployment, and security hardening.
 
 - **Production Security Hardening & Rate Limiting (New):**
   - **Sliding-Window Rate Limiting (`express-rate-limit`):** Protects sensitive brute-force targets (`POST /api/auth/login`) with an IP-based sliding window (15 attempts / 15 min) and shields compute-intensive LLM endpoints (`/api/analyze`, `/api/tailor`, `/api/cover-letter`) against API token exhaustion and DoS (30 requests / 15 min), emitting RFC standard `RateLimit-*` headers.
@@ -43,11 +43,6 @@ Powered by native structured JSON output across **Groq**, **Anthropic Claude**, 
   - **Ranked Candidate Leaderboard & Priority Weights:** Re-score candidate rankings dynamically using custom presets (*Balanced ATS Standard*, *Deep Technical Focus*, *ATS Parseability Strict*).
   - **Side-by-Side Candidate Comparison Matrix:** Select top candidates to compare their Semantic Cosine Overlap, ATS Formatting Health, and skill gaps in a unified comparative decision matrix.
   - **Application Funnel Analytics & CSV Export:** View stage-by-stage career pipeline yield rates (*Saved* → *Applied* → *Interviewing* → *Offers*) and export candidate shortlists as CSV spreadsheets or Slack briefs.
-
-- **24/7 Cloud Automation & Scheduled Commit Worker (New):**
-  - **Runs Even When Your Laptop Is Off:** Powered by GitHub Actions cloud runners (`.github/workflows/scheduled-tasks.yml`) executing on a schedule (10:00 AM IST daily) or on-demand via `workflow_dispatch`.
-  - **Automated Task Queue (`tasks/queue.json`):** Queue tasks (sample audits, health checks, benchmark generation) that run in GitHub's cloud and automatically commit verified reports back to `main`.
-  - **Automated Cloud Audit Log (`reports/scheduled-audit-log.md`):** Keeps an autonomous record of daily ATS evaluations, semantic score drifts, and system diagnostics.
 
 - **Live In-Browser Resume Editor & Document Export (New):**
   - **Live In-Browser Split-Screen Resume Editor:** Edit resume text directly in a split-screen editor without manual local file editing and re-uploading.
@@ -168,24 +163,25 @@ The app will launch at:
 | `npm run install:all` | Installs dependencies for both `server` and `client` sub-packages |
 | `npm run dev:server` | Runs the Express server in watch mode |
 | `npm run dev:client` | Runs the Vite client development server |
-| `npm test` | Runs the 51-test Vitest automated unit and integration test suite |
+| `npm test` | Runs the 70-test Vitest unit and integration test suite |
 | `npm run build` | Builds the client production bundle |
 | `npm run start` | Starts the production Express server |
+| `npm run benchmark` | Evaluates sample presets against the semantic engine and updates `reports/preset-benchmark.md` |
 
 ---
 
-## Workspace Skills & Agent Runbooks (`.agents/skills/`)
+## Engineering Runbooks (`docs/runbooks/`)
 
-The repository includes standard agent runbooks under [`.agents/skills/`](.agents/skills/) to assist developers and autonomous agents in maintaining and scaling the platform:
+The repository includes technical runbooks under [`docs/runbooks/`](docs/runbooks/) for maintaining, testing, deploying, and securing the platform:
 
-| Skill | Runbook Path | Description |
+| Area | Guide Path | Description |
 | :--- | :--- | :--- |
-| **`ats-skills-engine`** | [`.agents/skills/ats-skills-engine/SKILL.md`](.agents/skills/ats-skills-engine/SKILL.md) | Vector cosine weighting, TF-IDF tuning, and ATS trap heuristics |
-| **`automated-testing`** | [`.agents/skills/automated-testing/SKILL.md`](.agents/skills/automated-testing/SKILL.md) | Vitest & Supertest procedures, mock buffers, and CI regression checks |
-| **`production-deploy`** | [`.agents/skills/production-deploy/SKILL.md`](.agents/skills/production-deploy/SKILL.md) | Multi-stage Docker operations, SQLite persistence, and cloud hosting |
-| **`security-hardening`** | [`.agents/skills/security-hardening/SKILL.md`](.agents/skills/security-hardening/SKILL.md) | Upload ceilings, string sanitization, JWT auth, and SQL injection defense |
+| **ATS Scoring Engine** | [`docs/runbooks/ats-engine.md`](docs/runbooks/ats-engine.md) | Vector cosine weighting, TF-IDF tuning, and ATS trap heuristics |
+| **Testing Guide** | [`docs/runbooks/testing-guide.md`](docs/runbooks/testing-guide.md) | Vitest & Supertest procedures, mock buffers, and CI regression checks |
+| **Production Deployment** | [`docs/runbooks/deployment-guide.md`](docs/runbooks/deployment-guide.md) | Multi-stage Docker operations, SQLite persistence, and cloud hosting |
+| **Security Architecture** | [`docs/runbooks/security-guide.md`](docs/runbooks/security-guide.md) | Upload ceilings, SSRF defenses, JWT auth, rate limiting, and SQL injection defense |
 
-For details on progressive disclosure and execution standards, see the [Agent Documentation](.agents/README.md).
+For the full runbook index, see [`docs/runbooks/README.md`](docs/runbooks/README.md).
 
 ---
 

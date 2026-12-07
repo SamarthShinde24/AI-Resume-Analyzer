@@ -1,11 +1,6 @@
----
-name: ats-skills-engine
-description: Comprehensive domain guide and tuning runbook for the ATS Scoring & Semantic Vector Engine. Use this skill when modifying LLM prompt strategies, adjusting N-gram TF-IDF cosine similarity formulas, updating parseability trap rules, or refining multi-dimensional scoring weights.
----
-
 # ATS Skills Engine: Architecture & Tuning Runbook
 
-The **ATS Skills Engine** is the core intelligence layer of the AI Resume & ATS Analyzer. It implements a hybrid scoring paradigm combining **deterministic mathematical vector cosine similarity** with **probabilistic LLM qualitative evaluations** (Groq LLaMA 3.3, Anthropic Claude 3.5, and OpenAI GPT-4o).
+The **ATS Skills Engine** is the core evaluation layer of the AI Resume & ATS Analyzer. It implements a hybrid scoring approach combining **deterministic mathematical vector cosine similarity** with **probabilistic LLM qualitative evaluations** (Groq, Anthropic Claude, and OpenAI).
 
 ---
 

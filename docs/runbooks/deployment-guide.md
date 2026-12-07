@@ -1,11 +1,6 @@
----
-name: production-deploy
-description: Operational guide and runbook for containerizing, deploying, and managing the AI Resume & ATS Analyzer using multi-stage Docker builds, SQLite volume persistence, and Docker Compose.
----
-
 # Production Deployment & Container Orchestration Runbook
 
-This skill outlines operational procedures for building, deploying, and monitoring the **AI Resume & ATS Analyzer** in production environments.
+This guide outlines operational procedures for building, deploying, and monitoring the **AI Resume & ATS Analyzer** in production environments.
 
 ---
 
@@ -76,9 +71,9 @@ Configure these variables in `.env` or in your cloud container manager:
 | :--- | :---: | :---: | :--- |
 | `PORT` | Optional | `4000` | Port exposed by Express server. |
 | `NODE_ENV` | Yes | `production` | Enables production caching and static asset serving. |
-| `GROQ_API_KEY` | Recommended | — | Groq API Key for fast LLaMA 3.3 evaluations. |
+| `GROQ_API_KEY` | Recommended | — | Groq API Key for fast LLM evaluations. |
 | `OPENAI_API_KEY` | Optional | — | OpenAI API Key for GPT-4o structured JSON mode. |
-| `ANTHROPIC_API_KEY` | Optional | — | Claude API Key for qualitative analysis. |
+| `ANTHROPIC_API_KEY` | Optional | — | Anthropic API Key for Claude evaluations. |
 | `JWT_SECRET` | Recommended | Random default | Key used to sign user authentication tokens. |
 | `DATABASE_PATH` | Optional | `/app/server/data/resume_analyzer.db` | Absolute path to SQLite database. |
 
@@ -93,7 +88,7 @@ The SQLite database operates in **WAL (Write-Ahead Logging) mode** and resides i
 To take a snapshot of the live SQLite database without stopping the container:
 
 ```bash
-# Create SQLite backup using sqlite3 vacuum into command
+# Create SQLite backup using better-sqlite3 backup API
 docker exec -t ai-resume-analyzer-app node -e "
   const Database = require('better-sqlite3');
   const db = new Database('/app/server/data/resume_analyzer.db');
@@ -115,7 +110,7 @@ docker compose restart
 
 ## 5. Health Checks & Diagnostics
 
-The container defines an automated Docker health check monitoring `/health`:
+The container defines a Docker health check monitoring `/health`:
 
 ```dockerfile
 HEALTHCHECK --interval=30s --timeout=5s --start-period=5s --retries=3 \
