@@ -155,35 +155,83 @@ router.post("/analyze", llmRateLimiter, uploadMiddleware, async (req, res) => {
   }
 });
 
+const MAX_RESUME_CHARS = 30000;
+
+/**
+ * Extracts and validates resume text (from uploaded file or body) and job description.
+ */
+async function resolveResumeAndJd(req) {
+  const { jobDescription } = req.body;
+  let { resumeText } = req.body;
+
+  if (req.file) {
+    resumeText = await extractResumeText(req.file.buffer, req.file.mimetype, req.file.originalname);
+  }
+
+  if (!resumeText || resumeText.trim().length < 50) {
+    return {
+      errorStatus: 400,
+      errorMessage:
+        "Resume content is missing or too short. Please provide resume text or upload a document.",
+    };
+  }
+
+  if (!jobDescription || jobDescription.trim().length < 20) {
+    return {
+      errorStatus: 400,
+      errorMessage: "Job description is missing or too short (minimum 20 characters required).",
+    };
+  }
+
+  const safeResumeText =
+    resumeText.length > MAX_RESUME_CHARS ? resumeText.slice(0, MAX_RESUME_CHARS) : resumeText;
+
+  return {
+    resumeText: safeResumeText,
+    jobDescription: jobDescription.trim(),
+  };
+}
+
+/**
+ * Shared handler for exporting tailored resumes to binary DOCX or PDF buffers.
+ */
+async function handleTailoredExport(req, res, { generator, extension, contentType, label }) {
+  try {
+    const { resumeText, weakBullets, candidateName, autoApplyRewrites } = req.body;
+    if (!resumeText || typeof resumeText !== "string" || resumeText.trim().length < 40) {
+      return res.status(400).json({ error: "Resume text is missing or too short to export." });
+    }
+
+    const buffer = await generator({
+      resumeText,
+      weakBullets: Array.isArray(weakBullets) ? weakBullets : [],
+      candidateName: typeof candidateName === "string" ? candidateName : "",
+      autoApplyRewrites: autoApplyRewrites !== false,
+    });
+
+    const safeName = candidateName
+      ? candidateName.replace(/[^a-zA-Z0-9_-]/g, "_")
+      : "Tailored_Resume";
+
+    res.setHeader("Content-Type", contentType);
+    res.setHeader("Content-Disposition", `attachment; filename="${safeName}.${extension}"`);
+    return res.send(buffer);
+  } catch (err) {
+    console.error(`Export ${extension.toUpperCase()} error:`, err);
+    return res.status(500).json({
+      error: err.message || `Failed to generate tailored ${label}.`,
+    });
+  }
+}
+
 router.post("/tailor", llmRateLimiter, uploadMiddleware, async (req, res) => {
   try {
-    const { jobDescription } = req.body;
-    let { resumeText } = req.body;
-    const file = req.file;
-
-    if (file) {
-      resumeText = await extractResumeText(file.buffer, file.mimetype, file.originalname);
+    const resolved = await resolveResumeAndJd(req);
+    if (resolved.errorMessage) {
+      return res.status(resolved.errorStatus).json({ error: resolved.errorMessage });
     }
 
-    if (!resumeText || resumeText.trim().length < 50) {
-      return res.status(400).json({
-        error: "Resume content is missing or too short to tailor. Please provide resume text or upload a document.",
-      });
-    }
-
-    if (!jobDescription || jobDescription.trim().length < 20) {
-      return res.status(400).json({
-        error: "Job description is missing or too short (minimum 20 characters required).",
-      });
-    }
-
-    const MAX_RESUME_CHARS = 30000;
-    const safeResumeText =
-      resumeText.length > MAX_RESUME_CHARS
-        ? resumeText.slice(0, MAX_RESUME_CHARS)
-        : resumeText;
-
-    const result = await tailorResume(safeResumeText, jobDescription.trim());
+    const result = await tailorResume(resolved.resumeText, resolved.jobDescription);
     return res.json(result);
   } catch (err) {
     console.error("Tailor error:", err);
@@ -195,33 +243,12 @@ router.post("/tailor", llmRateLimiter, uploadMiddleware, async (req, res) => {
 
 router.post("/interview-prep", llmRateLimiter, uploadMiddleware, async (req, res) => {
   try {
-    const { jobDescription } = req.body;
-    let { resumeText } = req.body;
-    const file = req.file;
-
-    if (file) {
-      resumeText = await extractResumeText(file.buffer, file.mimetype, file.originalname);
+    const resolved = await resolveResumeAndJd(req);
+    if (resolved.errorMessage) {
+      return res.status(resolved.errorStatus).json({ error: resolved.errorMessage });
     }
 
-    if (!resumeText || resumeText.trim().length < 50) {
-      return res.status(400).json({
-        error: "Resume content is missing or too short. Please provide resume text or upload a document.",
-      });
-    }
-
-    if (!jobDescription || jobDescription.trim().length < 20) {
-      return res.status(400).json({
-        error: "Job description is missing or too short (minimum 20 characters required).",
-      });
-    }
-
-    const MAX_RESUME_CHARS = 30000;
-    const safeResumeText =
-      resumeText.length > MAX_RESUME_CHARS
-        ? resumeText.slice(0, MAX_RESUME_CHARS)
-        : resumeText;
-
-    const result = await generateInterviewQuestions(safeResumeText, jobDescription.trim());
+    const result = await generateInterviewQuestions(resolved.resumeText, resolved.jobDescription);
     return res.json(result);
   } catch (err) {
     console.error("Interview prep error:", err);
@@ -233,33 +260,12 @@ router.post("/interview-prep", llmRateLimiter, uploadMiddleware, async (req, res
 
 router.post("/cover-letter", llmRateLimiter, uploadMiddleware, async (req, res) => {
   try {
-    const { jobDescription } = req.body;
-    let { resumeText } = req.body;
-    const file = req.file;
-
-    if (file) {
-      resumeText = await extractResumeText(file.buffer, file.mimetype, file.originalname);
+    const resolved = await resolveResumeAndJd(req);
+    if (resolved.errorMessage) {
+      return res.status(resolved.errorStatus).json({ error: resolved.errorMessage });
     }
 
-    if (!resumeText || resumeText.trim().length < 50) {
-      return res.status(400).json({
-        error: "Resume content is missing or too short. Please provide resume text or upload a document.",
-      });
-    }
-
-    if (!jobDescription || jobDescription.trim().length < 20) {
-      return res.status(400).json({
-        error: "Job description is missing or too short (minimum 20 characters required).",
-      });
-    }
-
-    const MAX_RESUME_CHARS = 30000;
-    const safeResumeText =
-      resumeText.length > MAX_RESUME_CHARS
-        ? resumeText.slice(0, MAX_RESUME_CHARS)
-        : resumeText;
-
-    const result = await generateCoverLetter(safeResumeText, jobDescription.trim());
+    const result = await generateCoverLetter(resolved.resumeText, resolved.jobDescription);
     return res.json(result);
   } catch (err) {
     console.error("Cover letter error:", err);
@@ -292,66 +298,23 @@ router.post("/scrape-job", async (req, res) => {
   }
 });
 
-router.post("/export-docx", async (req, res) => {
-  try {
-    const { resumeText, weakBullets, candidateName, autoApplyRewrites } = req.body;
-    if (!resumeText || typeof resumeText !== "string" || resumeText.trim().length < 40) {
-      return res.status(400).json({ error: "Resume text is missing or too short to export." });
-    }
+router.post("/export-docx", (req, res) =>
+  handleTailoredExport(req, res, {
+    generator: generateTailoredDocx,
+    extension: "docx",
+    contentType: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+    label: "Word document",
+  })
+);
 
-    const buffer = await generateTailoredDocx({
-      resumeText,
-      weakBullets: Array.isArray(weakBullets) ? weakBullets : [],
-      candidateName: typeof candidateName === "string" ? candidateName : "",
-      autoApplyRewrites: autoApplyRewrites !== false,
-    });
-
-    const safeName = candidateName
-      ? candidateName.replace(/[^a-zA-Z0-9_-]/g, "_")
-      : "Tailored_Resume";
-
-    res.setHeader(
-      "Content-Type",
-      "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
-    );
-    res.setHeader("Content-Disposition", `attachment; filename="${safeName}.docx"`);
-    return res.send(buffer);
-  } catch (err) {
-    console.error("Export DOCX error:", err);
-    return res.status(500).json({
-      error: err.message || "Failed to generate tailored Word document.",
-    });
-  }
-});
-
-router.post("/export-pdf", async (req, res) => {
-  try {
-    const { resumeText, weakBullets, candidateName, autoApplyRewrites } = req.body;
-    if (!resumeText || typeof resumeText !== "string" || resumeText.trim().length < 40) {
-      return res.status(400).json({ error: "Resume text is missing or too short to export." });
-    }
-
-    const buffer = await generateTailoredPdf({
-      resumeText,
-      weakBullets: Array.isArray(weakBullets) ? weakBullets : [],
-      candidateName: typeof candidateName === "string" ? candidateName : "",
-      autoApplyRewrites: autoApplyRewrites !== false,
-    });
-
-    const safeName = candidateName
-      ? candidateName.replace(/[^a-zA-Z0-9_-]/g, "_")
-      : "Tailored_Resume";
-
-    res.setHeader("Content-Type", "application/pdf");
-    res.setHeader("Content-Disposition", `attachment; filename="${safeName}.pdf"`);
-    return res.send(buffer);
-  } catch (err) {
-    console.error("Export PDF error:", err);
-    return res.status(500).json({
-      error: err.message || "Failed to generate tailored PDF document.",
-    });
-  }
-});
+router.post("/export-pdf", (req, res) =>
+  handleTailoredExport(req, res, {
+    generator: generateTailoredPdf,
+    extension: "pdf",
+    contentType: "application/pdf",
+    label: "PDF document",
+  })
+);
 
 router.post("/export-audit-pdf", async (req, res) => {
   try {
