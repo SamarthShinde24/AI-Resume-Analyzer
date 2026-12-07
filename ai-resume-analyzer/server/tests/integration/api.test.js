@@ -16,13 +16,25 @@ describe("API Route Integration Tests (Supertest)", () => {
       expect(res.status).toBe(200);
       expect(res.headers["content-type"]).toContain("text/html");
       expect(res.text).toContain("API Explorer");
+      expect(res.text).toContain("/api/tailor");
+      expect(res.text).toContain("/api/export-docx");
+      expect(res.text).toContain("/api/auth/role");
     });
 
     it("GET /api/docs/spec.json returns 200 with OpenAPI 3.0 specification", async () => {
       const res = await request(app).get("/api/docs/spec.json");
       expect(res.status).toBe(200);
       expect(res.body.openapi).toBe("3.0.3");
+      expect(res.body.components.securitySchemes.bearerAuth).toBeDefined();
       expect(res.body.paths["/api/analyze"]).toBeDefined();
+      expect(res.body.paths["/api/tailor"]).toBeDefined();
+      expect(res.body.paths["/api/interview-prep"]).toBeDefined();
+      expect(res.body.paths["/api/cover-letter"]).toBeDefined();
+      expect(res.body.paths["/api/export-docx"]).toBeDefined();
+      expect(res.body.paths["/api/auth/me"]).toBeDefined();
+      expect(res.body.paths["/api/auth/role"]).toBeDefined();
+      expect(res.body.paths["/api/user/history"]).toBeDefined();
+      expect(res.body.paths["/api/user/kanban"]).toBeDefined();
     });
   });
 
