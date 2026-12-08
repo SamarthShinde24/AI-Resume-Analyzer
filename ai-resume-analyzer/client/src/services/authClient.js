@@ -5,7 +5,7 @@
 const TOKEN_KEY = "ai_resume_auth_token";
 const USER_KEY = "ai_resume_auth_user";
 
-const API_BASE = "http://localhost:4000/api";
+const API_BASE = "/api";
 
 export function getStoredToken() {
   return localStorage.getItem(TOKEN_KEY);
