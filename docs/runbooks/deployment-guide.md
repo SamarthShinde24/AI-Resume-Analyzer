@@ -10,12 +10,12 @@ The application is packaged as a **self-contained multi-stage Docker container**
 
 ```mermaid
 graph TD
-    subgraph Build Stage ["Stage 1: Client Builder (node:20-alpine)"]
+    subgraph Build Stage ["Stage 1: Client Builder (node:22-alpine)"]
         SourceUI[Client React Source] --> BuildVite[Vite Production Compilation]
         BuildVite --> DistOutput[Static Assets: /app/client/dist]
     end
 
-    subgraph Runtime Stage ["Stage 2: Server Runner (node:20-alpine)"]
+    subgraph Runtime Stage ["Stage 2: Server Runner (node:22-alpine)"]
         ServerSrc[Server Node.js Source] --> NativeAddons[Compile better-sqlite3 with python/make]
         DistOutput --> PublicDir[/app/server/public]
         NativeAddons --> ProductionRuntime[Express App on Port 4000]

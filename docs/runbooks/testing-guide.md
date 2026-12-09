@@ -116,7 +116,7 @@ expect(protectedRes.status).toBe(200);
 
 ## 5. CI Pipeline Integration
 
-Tests execute on GitHub Actions on every push and PR across Node.js versions (`20.x` and `22.x`) via `.github/workflows/ci.yml`.
+Tests execute on GitHub Actions on every push and PR across Node.js versions (`22.x` and `24.x`) via `.github/workflows/ci.yml`.
 
 Ensure that:
 1. All tests remain **deterministic** (avoid relying on live network calls to external LLM providers during test runs).

@@ -3,7 +3,7 @@
 # ==========================================================
 
 # Stage 1: Build the Vite React Frontend
-FROM node:20-alpine AS client-builder
+FROM node:22-alpine AS client-builder
 WORKDIR /app/client
 
 COPY ai-resume-analyzer/client/package*.json ./
@@ -13,7 +13,7 @@ COPY ai-resume-analyzer/client/ ./
 RUN npm run build
 
 # Stage 2: Production Server Runtime & SQLite Engine
-FROM node:20-alpine AS runner
+FROM node:22-alpine AS runner
 WORKDIR /app/server
 
 # Install build tools needed for native node addons (better-sqlite3)
