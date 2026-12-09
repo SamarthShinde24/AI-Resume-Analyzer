@@ -119,7 +119,7 @@ export default function App() {
   const handleRestoreVersion = (snapshot) => {
     setResult(snapshot.result);
     setCurrentFile({ name: snapshot.fileName });
-    setCurrentJd(snapshot.jobDescription);
+    setCurrentJd(snapshot.jobDescription || "");
     setActiveVersionLabel(snapshot.versionLabel);
     setActiveTab("overview");
     setIsHistoryOpen(false);
@@ -577,6 +577,7 @@ export default function App() {
                 <InterviewPrep
                   file={currentFile}
                   jobDescription={currentJd}
+                  resumeText={result.resume_text || ""}
                   onToast={showToast}
                 />
               )}
@@ -585,6 +586,7 @@ export default function App() {
                 <TailorResume
                   file={currentFile}
                   jobDescription={currentJd}
+                  resumeText={result.resume_text || ""}
                   onToast={showToast}
                 />
               )}
@@ -631,6 +633,7 @@ export default function App() {
         onClose={() => setIsCoverLetterOpen(false)}
         file={currentFile}
         jobDescription={currentJd}
+        resumeText={result?.resume_text || ""}
         onToast={showToast}
       />
 
