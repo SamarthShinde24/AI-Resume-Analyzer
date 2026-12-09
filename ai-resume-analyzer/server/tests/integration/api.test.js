@@ -155,6 +155,30 @@ describe("API Route Integration Tests (Supertest)", () => {
       expect(res.body.checklist).toBeDefined();
       expect(res.body.newly_resolved).toContain("Docker");
     });
+
+    it.each(["/api/tailor", "/api/interview-prep", "/api/cover-letter"])(
+      "POST %s validates JSON resumeText fallback when no file is uploaded",
+      async (endpoint) => {
+        const missingResume = await request(app)
+          .post(endpoint)
+          .send({
+            resumeText: "Too short",
+            jobDescription: "Senior Full-Stack Engineer with React and Node.js experience.",
+          });
+        expect(missingResume.status).toBe(400);
+        expect(missingResume.body.error).toMatch(/resume content is missing/i);
+
+        const missingJd = await request(app)
+          .post(endpoint)
+          .send({
+            resumeText:
+              "Alex Morgan - Senior Software Engineer with 6+ years building Node.js, TypeScript, and React services.",
+            jobDescription: "Short",
+          });
+        expect(missingJd.status).toBe(400);
+        expect(missingJd.body.error).toMatch(/job description is missing/i);
+      }
+    );
   });
 
   describe("Cloud Database Sync API (/api/user)", () => {
