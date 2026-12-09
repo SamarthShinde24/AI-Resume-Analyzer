@@ -38,67 +38,45 @@ export async function analyzeResume(file, jobDescription) {
   return parseApiResponse(res, "Failed to analyze resume.");
 }
 
-export async function tailorResume({ file, jobDescription, resumeText }) {
+async function postResumePayload(endpoint, { file, jobDescription, resumeText }, defaultErrorMsg) {
   let res;
-  if (file) {
+  if (file instanceof Blob) {
     const formData = new FormData();
     formData.append("resume", file);
     formData.append("jobDescription", jobDescription);
-    res = await fetch("/api/tailor", {
+    res = await fetch(endpoint, {
       method: "POST",
       body: formData,
     });
   } else {
-    res = await fetch("/api/tailor", {
+    res = await fetch(endpoint, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ jobDescription, resumeText }),
     });
   }
 
-  return parseApiResponse(res, "Failed to generate tailored resume.");
+  return parseApiResponse(res, defaultErrorMsg);
 }
 
-export async function generateInterviewPrep({ file, jobDescription, resumeText }) {
-  let res;
-  if (file) {
-    const formData = new FormData();
-    formData.append("resume", file);
-    formData.append("jobDescription", jobDescription);
-    res = await fetch("/api/interview-prep", {
-      method: "POST",
-      body: formData,
-    });
-  } else {
-    res = await fetch("/api/interview-prep", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ jobDescription, resumeText }),
-    });
-  }
-
-  return parseApiResponse(res, "Failed to generate interview prep questions.");
+export async function tailorResume(payload) {
+  return postResumePayload("/api/tailor", payload, "Failed to generate tailored resume.");
 }
 
-export async function generateCoverLetter({ file, jobDescription, resumeText }) {
-  let res;
-  if (file) {
-    const formData = new FormData();
-    formData.append("resume", file);
-    formData.append("jobDescription", jobDescription);
-    res = await fetch("/api/cover-letter", {
-      method: "POST",
-      body: formData,
-    });
-  } else {
-    res = await fetch("/api/cover-letter", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ jobDescription, resumeText }),
-    });
-  }
+export async function generateInterviewPrep(payload) {
+  return postResumePayload(
+    "/api/interview-prep",
+    payload,
+    "Failed to generate interview prep questions."
+  );
+}
 
-  return parseApiResponse(res, "Failed to generate tailored cover letter.");
+export async function generateCoverLetter(payload) {
+  return postResumePayload(
+    "/api/cover-letter",
+    payload,
+    "Failed to generate tailored cover letter."
+  );
 }
 
 export async function scrapeJobUrl(url) {
