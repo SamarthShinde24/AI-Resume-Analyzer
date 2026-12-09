@@ -1,18 +1,20 @@
 import { useState } from "react";
 import { generateCoverLetter } from "../api.js";
 
-export default function CoverLetterModal({ isOpen, onClose, file, jobDescription, onToast }) {
+export default function CoverLetterModal({ isOpen, onClose, file, jobDescription, resumeText, onToast }) {
   const [letterData, setLetterData] = useState(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
 
   if (!isOpen) return null;
 
+  const hasResumeInput = file instanceof Blob || Boolean(resumeText?.trim());
+
   const handleGenerate = async () => {
     setLoading(true);
     setError(null);
     try {
-      const data = await generateCoverLetter({ file, jobDescription });
+      const data = await generateCoverLetter({ file, jobDescription, resumeText });
       setLetterData(data);
       if (onToast) onToast("Tailored cover letter generated!");
     } catch (err) {
@@ -95,7 +97,8 @@ export default function CoverLetterModal({ isOpen, onClose, file, jobDescription
               <button
                 type="button"
                 onClick={handleGenerate}
-                className="px-6 py-2.5 rounded-xl font-bold text-xs bg-indigo-600 hover:bg-indigo-700 text-white transition cursor-pointer shadow-sm"
+                disabled={loading || !hasResumeInput || !jobDescription}
+                className="px-6 py-2.5 rounded-xl font-bold text-xs bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 disabled:cursor-not-allowed text-white transition cursor-pointer shadow-sm"
               >
                 Generate Cover Letter Now
               </button>
