@@ -1,18 +1,20 @@
 import { useState } from "react";
 import { generateInterviewPrep } from "../api.js";
 
-export default function InterviewPrep({ file, jobDescription, onToast }) {
+export default function InterviewPrep({ file, jobDescription, resumeText, onToast }) {
   const [prepData, setPrepData] = useState(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
   const [filter, setFilter] = useState("all");
   const [expandedId, setExpandedId] = useState(null);
 
+  const hasResumeInput = file instanceof Blob || Boolean(resumeText?.trim());
+
   const handleGenerate = async () => {
     setLoading(true);
     setError(null);
     try {
-      const data = await generateInterviewPrep({ file, jobDescription });
+      const data = await generateInterviewPrep({ file, jobDescription, resumeText });
       setPrepData(data);
       if (data.questions?.length > 0) {
         setExpandedId(data.questions[0].id);
@@ -75,11 +77,11 @@ ${question.interviewer_checklist.map((c) => `- ${c}`).join("\n")}`;
           <button
             type="button"
             onClick={handleGenerate}
-            disabled={loading}
-            className={`px-5 py-2.5 rounded-xl font-bold text-xs text-white transition flex items-center gap-2 cursor-pointer shadow-sm ${
-              loading
+            disabled={loading || !hasResumeInput || !jobDescription}
+            className={`px-5 py-2.5 rounded-xl font-bold text-xs text-white transition flex items-center gap-2 shadow-sm ${
+              loading || !hasResumeInput || !jobDescription
                 ? "bg-slate-400 cursor-not-allowed"
-                : "bg-indigo-600 hover:bg-indigo-700 active:scale-95"
+                : "bg-indigo-600 hover:bg-indigo-700 active:scale-95 cursor-pointer"
             }`}
           >
             {loading ? (
