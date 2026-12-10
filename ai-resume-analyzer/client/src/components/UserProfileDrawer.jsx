@@ -1,5 +1,7 @@
 import { useState } from "react";
 import { updateUserRole } from "../services/authClient.js";
+import { getHistory } from "../services/historyService.js";
+import { getKanbanJobs } from "../services/kanbanService.js";
 
 export default function UserProfileDrawer({
   isOpen,
@@ -55,8 +57,8 @@ export default function UserProfileDrawer({
           role: user.role,
           createdAt: user.created_at,
         },
-        localHistory: JSON.parse(localStorage.getItem("ai_resume_history_v1") || "[]"),
-        localKanban: JSON.parse(localStorage.getItem("ai_resume_kanban_jobs_v1") || "[]"),
+        localHistory: getHistory(),
+        localKanban: getKanbanJobs(),
       };
 
       const blob = new Blob([JSON.stringify(backupData, null, 2)], {
