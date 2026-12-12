@@ -387,7 +387,7 @@ export default function ResumeEditor({
               {onOpenDocxModal && (
                 <button
                   type="button"
-                  onClick={onOpenDocxModal}
+                  onClick={() => onOpenDocxModal(text)}
                   className="px-3.5 py-1.5 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white shadow-2xs transition cursor-pointer"
                 >
                   📄 Export .docx

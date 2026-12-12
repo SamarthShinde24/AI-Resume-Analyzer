@@ -550,6 +550,9 @@ export default function App() {
                   weakBullets={result.weak_bullets || []}
                   baseScore={result.match_score || 60}
                   onSaveVersion={(newText, newScore) => {
+                    setResult((prev) =>
+                      prev ? { ...prev, match_score: newScore, resume_text: newText } : prev
+                    );
                     const snapshot = saveAnalysis(
                       {
                         ...result,
@@ -568,7 +571,12 @@ export default function App() {
                       showToast(`Saved live edit as ${snapshot.versionLabel} (${newScore}% match)!`);
                     }
                   }}
-                  onOpenDocxModal={() => setIsTailoredDocxOpen(true)}
+                  onOpenDocxModal={(editedText) => {
+                    if (typeof editedText === "string" && editedText.trim()) {
+                      setResult((prev) => (prev ? { ...prev, resume_text: editedText } : prev));
+                    }
+                    setIsTailoredDocxOpen(true);
+                  }}
                   onToast={showToast}
                 />
               )}
